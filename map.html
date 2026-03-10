@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>ECA Campus Map (Leaflet + OSM)</title>
+
+  <!-- Leaflet CSS/JS from CDN -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <style>
+    html, body, #map { height:100%; margin:0; }
+    .pulse {
+      width: 14px; height: 14px; background:#1e90ff; border-radius: 50%; border:2px solid #fff;
+      box-shadow: 0 0 0 rgba(30,144,255,0.8);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(30,144,255,0.6); }
+      70% { box-shadow: 0 0 0 18px rgba(30,144,255,0); }
+      100% { box-shadow: 0 0 0 0 rgba(30,144,255,0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script>
+    // 1) Create the map
+    const map = L.map('map', { zoomControl: true }).setView([9.0331, 38.7637], 16); // center near ECA
+
+    // 2) OSM tiles (free)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 3) Example campus markers (replace lat/lng & labels to match your locations)
+    L.marker([9.03319, 38.76290]).addTo(map).bindPopup('<b>Africa Hall</b>');
+    L.marker([9.03286, 38.76412]).addTo(map).bindPopup('<b>UNCC</b>');
+
+    // 4) Blue "you are here" dot using browser geolocation (requires HTTPS)
+    const youHere = L.marker([0,0], { icon: L.divIcon({className:'pulse', iconSize:[14,14]}) });
+    function onLocate(e) {
+      const { latitude, longitude, accuracy } = e.coords;
+      youHere.setLatLng([latitude, longitude]).addTo(map);
+      // Fit/zoom on first fix
+      if (!onLocate._done) {
+        map.flyTo([latitude, longitude], 18, { duration: 0.8 });
+        onLocate._done = true;
+      }
+    }
+    function onLocateError(err) {
+      console.warn('Geolocation denied/unavailable:', err.message);
+    }
+    // Watch the position so it updates as the user moves
+    if ('geolocation' in navigator) {
+      navigator.geolocation.watchPosition(onLocate, onLocateError, {
+        enableHighAccuracy: true, maximumAge: 10000, timeout: 10000
+      });
+    }
+  </script>
+</body>
+</html>
